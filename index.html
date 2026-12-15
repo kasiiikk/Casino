@@ -2,206 +2,272 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Казино</title>
-<meta name="claude:search" content="Мини-приложение казино на виртуальные монеты для Telegram. Игрок пополняет баланс, ставит монеты и играет в кости против дилера, орёл или решка и слоты. Тёмный стиль с золотыми акцентами, похоже на игровой лобби-экран.">
+<title>Блэкджек</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
-  --bg:#f4f1ea;--card:#fff;--text:#1d1b16;--muted:#6f6a5d;--gold:#b8860b;--accent:#1d1b16;--accent-text:#fff;--win:#1a7f45;--lose:#c0392b;--line:#e2ddd0;
-  color-scheme:light;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#101014;--card:#1a1a21;--text:#f2efe6;--muted:#9a968a;--gold:#f0b429;--accent:#f0b429;--accent-text:#1a1400;--win:#3ddc84;--lose:#ff6b5e;--line:#2a2a33;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#101014;--card:#1a1a21;--text:#f2efe6;--muted:#9a968a;--gold:#f0b429;--accent:#f0b429;--accent-text:#1a1400;--win:#3ddc84;--lose:#ff6b5e;--line:#2a2a33;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f1ea;--card:#fff;--text:#1d1b16;--muted:#6f6a5d;--gold:#b8860b;--accent:#1d1b16;--at:#fff;--win:#1a7f45;--lose:#c0392b;--line:#e2ddd0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#101014;--card:#1a1a21;--text:#f2efe6;--muted:#9a968a;--gold:#f0b429;--accent:#f0b429;--at:#1a1400;--win:#3ddc84;--lose:#ff6b5e;--line:#2a2a33;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,sans-serif;max-width:480px;margin-inline:auto;padding:16px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.bal{font-size:28px;font-weight:700;color:var(--gold)}
-.sub{font-size:13px;color:var(--muted)}
-button{font:inherit;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--accent);color:var(--accent-text);font-weight:600}
+.bal{font-size:28px;font-weight:700;color:var(--gold)}.sub{font-size:13px;color:var(--muted)}
+button{font:inherit;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--accent);color:var(--at);font-weight:600}
 button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-button:disabled{opacity:.45}
+button:disabled{opacity:.4}.full{width:100%;margin-top:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 h2{margin:0 0 10px;font-size:17px}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.row>*{flex:1}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.chips{margin-top:8px;flex-wrap:wrap}.chips button{flex:0 0 auto;padding:8px 12px;font-size:13px}
 input{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
-.chips button{flex:0 0 auto;padding:8px 12px;font-size:13px}
-.stage{font-size:54px;text-align:center;min-height:72px;margin:6px 0;letter-spacing:6px}
-.msg{text-align:center;font-weight:600;min-height:24px}
-.win{color:var(--win)}.lose{color:var(--lose)}
-.tabs button{padding:10px 8px;font-size:14px}
-.tabs button.on{background:var(--accent);color:var(--accent-text)}
-.tabs button:not(.on){background:transparent;color:var(--text);border:1px solid var(--line)}
-.note{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+.msg{text-align:center;font-weight:600;min-height:22px;margin:6px 0}.win{color:var(--win)}.lose{color:var(--lose)}
+.hand{display:flex;gap:6px;flex-wrap:wrap;min-height:64px;margin:8px 0}
+.c{display:inline-flex;align-items:center;justify-content:center;width:46px;height:64px;border-radius:8px;background:#fff;color:#111;font-weight:700;font-size:18px;border:1px solid #ccc}
+.c.red{color:#c62828}.c.back{background:repeating-linear-gradient(45deg,#2b3a67,#2b3a67 6px,#3a4c85 6px,#3a4c85 12px);color:transparent;border-color:#1c2547}
+.code{font-size:38px;letter-spacing:6px;text-align:center;font-weight:800;color:var(--gold);margin:8px 0}
+.rules{font-size:13px;color:var(--muted);line-height:1.5}.note{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
 </style>
 </head>
 <body>
 <div class="top">
-  <div><div class="sub" id="who">Игрок</div><div class="bal" id="bal">0 🪙</div></div>
+  <div><div class="sub" id="who">Игрок</div><div class="bal" id="bal"></div></div>
   <button id="topup">➕ Пополнить</button>
 </div>
 
-<div class="card">
-  <h2>Ставка</h2>
-  <input id="bet" type="number" inputmode="numeric" min="1" value="100">
-  <div class="row chips" style="margin-top:8px">
-    <button class="ghost" data-b="50">50</button>
-    <button class="ghost" data-b="100">100</button>
-    <button class="ghost" data-b="500">500</button>
-    <button class="ghost" data-b="max">Всё</button>
+<div id="v-lobby">
+  <div class="card">
+    <h2>Создать игру</h2>
+    <input id="bet" type="number" inputmode="numeric" min="1" value="100">
+    <div class="row chips">
+      <button class="ghost" data-b="50">50</button><button class="ghost" data-b="100">100</button>
+      <button class="ghost" data-b="500">500</button><button class="ghost" data-b="max">Всё</button>
+    </div>
+    <button id="create" class="full">Создать комнату</button>
+  </div>
+  <div class="card">
+    <h2>Войти по коду</h2>
+    <div class="row"><input id="code" maxlength="6" placeholder="Код комнаты" autocapitalize="characters"><button id="join" style="flex:0 0 auto">Войти</button></div>
+  </div>
+  <div class="card rules">
+    <b>Правила.</b> Играют двое, по две карты каждому. Туз 11 или 1, картинки 10. Можно брать карты, пока не надоест. Больше очков, но не больше 21, тот и выиграл. Перебор у одного — выиграл второй, у обоих — ничья. Очков поровну — ничья.<br>
+    <b>Золотое очко:</b> 21 с первой раздачи побеждает сразу, даже если соперник потом набрал бы 21 несколькими картами. Если золотое у обоих — ничья.<br>
+    Победитель получает банк за вычетом комиссии 5%: ставка 1000 → выигрыш 1900.
   </div>
 </div>
 
-<div class="row tabs" style="margin-bottom:12px">
-  <button data-g="dice" class="on">🎲 Кости</button>
-  <button data-g="coin">🪙 Монета</button>
-  <button data-g="slot">🎰 Слоты</button>
+<div id="v-wait" hidden>
+  <div class="card">
+    <h2>Ждём соперника…</h2>
+    <div class="sub">Ставка: <b id="wbet"></b> 🪙. Отправь сопернику код:</div>
+    <div class="code" id="wcode"></div>
+    <div class="row"><button id="share">Отправить в чат</button><button class="ghost" id="copy">Копировать</button></div>
+    <button class="ghost full" id="wcancel">Отменить</button>
+  </div>
 </div>
 
-<div class="card">
-  <h2 id="gt"></h2>
-  <div class="sub" id="gd"></div>
-  <div class="stage" id="stage">🎲</div>
-  <div class="msg" id="msg"></div>
-  <div class="row" id="actions" style="margin-top:8px"></div>
+<div id="v-confirm" hidden>
+  <div class="card">
+    <h2>Игра с <span id="cname"></span></h2>
+    <div class="sub">Ставка с каждого: <b id="cbet"></b> 🪙</div>
+    <div class="row" style="margin-top:12px"><button id="caccept">✅ Принять</button><button class="ghost" id="cdecl">Отказаться</button></div>
+  </div>
 </div>
 
-<div class="note">Игра на виртуальные монеты. Выигрыш с комиссией 5%: ставка 1000 → выигрыш 1900.</div>
+<div id="v-game" hidden>
+  <div class="card">
+    <div class="sub">Соперник: <b id="oppname"></b> · <span id="oppinfo"></span></div>
+    <div class="hand" id="opp"></div>
+  </div>
+  <div class="card">
+    <div class="sub">Твои карты · <b id="mytot"></b></div>
+    <div class="hand" id="mine"></div>
+    <div class="row"><button id="hit">Ещё карту</button><button class="ghost" id="stand">Хватит</button></div>
+  </div>
+  <button id="again" class="full" hidden>Новая игра</button>
+</div>
+
+<div class="msg" id="msg"></div>
+<div class="note">Игра на виртуальные монеты.</div>
 
 <script>
 (function(){
-  var START=1000, TOPUP=1000, COOLDOWN=3600*1000, FEE=0.05;
-  var state={balance:START,last:0,busy:false,game:"dice"};
+var FEE=0.05,START=1000,TOPUP=1000,COOL=3600000,BASE="https://ntfy.sh/";
+var S={bal:START,last:0},me={id:"",name:"Игрок"},room=null,tg=null;
+var $=function(i){return document.getElementById(i)};
+function rnd(n){var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
+function rid(n){var c="abcdefghjkmnpqrstuvwxyz23456789",s="";for(var i=0;i<n;i++)s+=c[rnd(c.length)];return s}
+me.id=rid(10);
 
-  // Telegram (если SDK доступен, подтягиваем имя и тему)
-  try{
-    var tg=window.Telegram&&window.Telegram.WebApp;
-    if(tg){tg.ready();tg.expand();
-      var u=tg.initDataUnsafe&&tg.initDataUnsafe.user;
-      if(u&&u.first_name)document.getElementById("who").textContent=u.first_name;
-    }
-  }catch(e){}
+try{tg=window.Telegram&&window.Telegram.WebApp;
+  if(tg){tg.ready();tg.expand();var u=tg.initDataUnsafe&&tg.initDataUnsafe.user;if(u&&u.first_name)me.name=u.first_name}}catch(e){}
+$("who").textContent=me.name;
 
-  // сохранение (может быть недоступно)
-  function load(){
-    try{var s=JSON.parse(localStorage.getItem("casino")||"null");
-      if(s&&typeof s.balance==="number"){state.balance=s.balance;state.last=s.last||0}}catch(e){}
-  }
-  function save(){
-    try{localStorage.setItem("casino",JSON.stringify({balance:state.balance,last:state.last}))}catch(e){}
-  }
+function load(){try{var s=JSON.parse(localStorage.getItem("bj")||"null");if(s&&typeof s.bal==="number"){S.bal=s.bal;S.last=s.last||0}}catch(e){}}
+function save(){try{localStorage.setItem("bj",JSON.stringify(S))}catch(e){}}
+function paint(){$("bal").textContent=S.bal+" 🪙";save()}
+function say(t,c){var m=$("msg");m.textContent=t||"";m.className="msg "+(c||"")}
+function show(v){["lobby","wait","confirm","game"].forEach(function(x){$("v-"+x).hidden=x!==v})}
+function prize(b){return Math.floor(b*2*(1-FEE))}
 
-  var $=function(id){return document.getElementById(id)};
-  function render(){$("bal").textContent=state.balance+" 🪙";save()}
-  function getBet(){
-    var b=Math.floor(Number($("bet").value));
-    if(!b||b<1){say("Введи ставку от 1","lose");return 0}
-    if(b>state.balance){say("Не хватает монет","lose");return 0}
-    return b;
-  }
-  function say(t,c){var m=$("msg");m.textContent=t;m.className="msg "+(c||"")}
-  function prize(bet){return Math.floor(bet*2*(1-FEE))}
-  function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
-  function rnd(n){
-    if(window.crypto&&crypto.getRandomValues){var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
-    return Math.floor(Math.random()*n);
-  }
+// ---------- карты ----------
+function newDeck(){var d=[],R=["A","2","3","4","5","6","7","8","9","10","J","Q","K"],U=["♠","♥","♦","♣"];
+  U.forEach(function(s){R.forEach(function(r){d.push({r:r,s:s})})});
+  for(var i=d.length-1;i>0;i--){var j=rnd(i+1),t=d[i];d[i]=d[j];d[j]=t}return d}
+function val(h){var t=0,a=0;h.forEach(function(c){
+  if(c.r==="A"){t+=11;a++}else if(c.r==="10"||"JQK".indexOf(c.r)>-1)t+=10;else t+=+c.r});
+  while(t>21&&a>0){t-=10;a--}return t}
+function cardH(c){return '<span class="c'+(c.s==="♥"||c.s==="♦"?" red":"")+'">'+c.r+c.s+'</span>'}
+function backs(n){var s="";for(var i=0;i<n;i++)s+='<span class="c back">?</span>';return s}
+function stText(s){return s==="stand"?"остановился":s==="bust"?"перебор":"думает…"}
 
-  // пополнение
-  $("topup").onclick=function(){
-    var left=state.last+COOLDOWN-Date.now();
-    if(left>0){say("Пополнить можно через "+Math.ceil(left/60000)+" мин.","lose");return}
-    state.last=Date.now();state.balance+=TOPUP;render();
-    say("+"+TOPUP+" 🪙 зачислено","win");
-  };
+function render(v){
+  $("oppname").textContent=v.oppname;
+  $("opp").innerHTML=v.opp?v.opp.map(cardH).join(""):backs(v.oppN);
+  $("oppinfo").textContent=v.opp?"очки: "+val(v.opp):stText(v.oppst);
+  $("mine").innerHTML=v.mine.map(cardH).join("");
+  $("mytot").textContent="очки: "+val(v.mine)+(v.myst!=="play"?" ("+stText(v.myst)+")":"");
+  var on=v.myst==="play"&&!v.done;$("hit").disabled=$("stand").disabled=!on;
+  room.v=v;
+}
 
-  // быстрые ставки
-  document.querySelectorAll(".chips button").forEach(function(b){
-    b.onclick=function(){
-      var v=b.dataset.b;$("bet").value=v==="max"?state.balance:v;
-    };
-  });
+// ---------- сеть (ntfy.sh как канал связи) ----------
+function open(topic,onmsg,onopen){
+  var es=new EventSource(BASE+topic+"/sse");
+  es.onopen=function(){if(onopen){var f=onopen;onopen=null;f()}};
+  es.onmessage=function(e){try{
+    var d=JSON.parse(e.data);if(d.event!=="message")return;
+    var m=JSON.parse(d.message);
+    if(!room||m.from===me.id||(m.to&&m.to!==me.id)||room.seen[m.mid])return;
+    room.seen[m.mid]=1;onmsg(m)}catch(x){}};
+  return es;
+}
+function send(m){
+  if(!room)return;var tp=room.topic;m.from=me.id;m.mid=rid(8);
+  var go=function(n){fetch(BASE+tp,{method:"POST",body:JSON.stringify(m)}).then(function(r){
+    if(!r.ok&&n<3)setTimeout(function(){go(n+1)},3000)}).catch(function(){if(n<3)setTimeout(function(){go(n+1)},3000)})};
+  go(0);
+}
+function closeRoom(){if(room){if(room.es)room.es.close();if(room.to)clearTimeout(room.to)}room=null}
+function toLobby(){closeRoom();$("again").hidden=true;show("lobby");paint()}
 
-  // игры
-  var games={
-    dice:{t:"🎲 Кости против дилера",d:"Кто выбросил больше, тот забрал банк. Ничья — ставка возвращается.",
-      btns:[["Бросить кубик","roll"]]},
-    coin:{t:"🪙 Орёл или решка",d:"Угадал сторону — забираешь банк.",
-      btns:[["🦅 Орёл","h"],["🌀 Решка","t"]]},
-    slot:{t:"🎰 Слоты",d:"Три одинаковых — ставка ×10. Две одинаковых — ×1,5.",
-      btns:[["Крутить","spin"]]}
-  };
+// ---------- итог ----------
+function applyResult(out,why){
+  room.over=true;var b=room.bet,t;
+  if(out==="win"){var p=prize(b);S.bal+=p;t="🏆 Победа! +"+p+" 🪙 ("+why+")";say(t,"win")}
+  else if(out==="draw"){S.bal+=b;say("🤝 Ничья, ставка возвращена ("+why+")","")}
+  else say("Проигрыш −"+b+" 🪙 ("+why+")","lose");
+  paint();$("hit").disabled=$("stand").disabled=true;$("again").hidden=false;
+  if(room.es){room.es.close();room.es=null}
+}
 
-  function showGame(g){
-    state.game=g;var G=games[g];
-    $("gt").textContent=G.t;$("gd").textContent=G.d;say("");
-    $("stage").textContent={dice:"🎲",coin:"🪙",slot:"🎰"}[g];
-    var a=$("actions");a.innerHTML="";
-    G.btns.forEach(function(x){
-      var b=document.createElement("button");b.textContent=x[0];
-      b.onclick=function(){play(x[1])};a.appendChild(b);
-    });
-    document.querySelectorAll(".tabs button").forEach(function(b){
-      b.classList.toggle("on",b.dataset.g===g);
-    });
-  }
-  document.querySelectorAll(".tabs button").forEach(function(b){
-    b.onclick=function(){if(!state.busy)showGame(b.dataset.g)};
-  });
+// ---------- хост ----------
+function judge(){
+  var a=val(room.H),b=val(room.G),gh=room.H.length===2&&a===21,gg=room.G.length===2&&b===21;
+  if(gh||gg){if(gh&&gg)return["d","золотое очко у обоих"];return[gh?"h":"g","золотое очко"]}
+  if(a>21&&b>21)return["d","перебор у обоих"];
+  if(a>21)return["g","перебор"];if(b>21)return["h","перебор"];
+  if(a>b)return["h","больше очков"];if(b>a)return["g","больше очков"];
+  return["d","очков поровну"];
+}
+function hostFinish(){
+  var j=judge(),oh=j[0]==="h"?"win":j[0]==="g"?"lose":"draw",og=j[0]==="g"?"win":j[0]==="h"?"lose":"draw";
+  send({t:"result",to:room.gid,you:room.G,opp:room.H,out:og,why:j[1]});
+  render({mine:room.H,opp:room.G,myst:room.st.h,oppst:room.st.g,oppname:room.gname,done:true});
+  applyResult(oh,j[1]);
+}
+function hostPush(){
+  send({t:"state",to:room.gid,you:room.G,oppN:room.H.length,myst:room.st.g,oppst:room.st.h});
+  render({mine:room.H,oppN:room.G.length,myst:room.st.h,oppst:room.st.g,oppname:room.gname});
+}
+function hostAct(who,act){
+  if(!room||room.over||room.st[who]!=="play")return;
+  var hand=who==="h"?room.H:room.G;
+  if(act==="hit"){hand.push(room.deck.pop());var v=val(hand);if(v>21)room.st[who]="bust";else if(v===21)room.st[who]="stand"}
+  else room.st[who]="stand";
+  if(room.st.h!=="play"&&room.st.g!=="play")return hostFinish();
+  hostPush();
+}
+function deal(){
+  room.deck=newDeck();room.H=[room.deck.pop(),room.deck.pop()];room.G=[room.deck.pop(),room.deck.pop()];
+  room.st={h:"play",g:"play"};show("game");say("");$("again").hidden=true;
+  if(val(room.H)===21)room.st.h="stand";if(val(room.G)===21)room.st.g="stand";
+  if((room.H.length===2&&val(room.H)===21)||(room.G.length===2&&val(room.G)===21))return hostFinish();
+  if(room.st.h!=="play"&&room.st.g!=="play")return hostFinish();
+  hostPush();
+}
+function onHost(m){
+  if(m.t==="hello"){send(room.state==="wait"?{t:"room",to:m.from,bet:room.bet,name:me.name}:{t:"busy",to:m.from})}
+  else if(m.t==="join"&&room.state==="wait"){room.gid=m.from;room.gname=m.name||"Игрок";room.state="play";deal()}
+  else if((m.t==="hit"||m.t==="stand")&&m.from===room.gid)hostAct("g",m.t);
+}
 
-  function setBusy(v){
-    state.busy=v;
-    document.querySelectorAll("#actions button,#topup").forEach(function(b){b.disabled=v});
-  }
+// ---------- гость ----------
+function onGuest(m){
+  if(m.t==="room"){clearTimeout(room.to);room.bet=m.bet;room.hname=m.name||"Игрок";
+    $("cname").textContent=room.hname;$("cbet").textContent=m.bet;show("confirm");say("")}
+  else if(m.t==="busy"){clearTimeout(room.to);closeRoom();say("В этой комнате уже играют","lose")}
+  else if(m.t==="state"){show("game");say("");$("again").hidden=true;
+    render({mine:m.you,oppN:m.oppN,myst:m.myst,oppst:m.oppst,oppname:room.hname})}
+  else if(m.t==="result"){render({mine:m.you,opp:m.opp,myst:room.v?room.v.myst:"stand",oppst:"stand",oppname:room.hname,done:true});applyResult(m.out,m.why)}
+  else if(m.t==="cancel"){if(room.joined){S.bal+=room.bet;paint()}closeRoom();show("lobby");say("Соперник отменил игру","lose")}
+}
 
-  async function play(kind){
-    if(state.busy)return;
-    var bet=getBet();if(!bet)return;
-    setBusy(true);state.balance-=bet;render();say("");
-    var st=$("stage"),faces=["⚀","⚁","⚂","⚃","⚄","⚅"];
+// ---------- кнопки ----------
+$("topup").onclick=function(){
+  var left=S.last+COOL-Date.now();
+  if(left>0){say("Пополнить можно через "+Math.ceil(left/60000)+" мин.","lose");return}
+  S.last=Date.now();S.bal+=TOPUP;paint();say("+"+TOPUP+" 🪙 зачислено","win");
+};
+document.querySelectorAll(".chips button").forEach(function(b){
+  b.onclick=function(){$("bet").value=b.dataset.b==="max"?S.bal:b.dataset.b};
+});
 
-    if(kind==="roll"){
-      for(var i=0;i<10;i++){st.textContent=faces[rnd(6)]+"  "+faces[rnd(6)];await sleep(80)}
-      var me=rnd(6)+1,house=rnd(6)+1;
-      st.textContent=faces[me-1]+"  "+faces[house-1];
-      if(me>house){var p=prize(bet);state.balance+=p;say("Ты "+me+" : дилер "+house+" — выигрыш "+p+" 🪙","win")}
-      else if(me===house){state.balance+=bet;say("Ты "+me+" : дилер "+house+" — ничья, ставка возвращена","")}
-      else say("Ты "+me+" : дилер "+house+" — проигрыш","lose");
-    }
-    else if(kind==="h"||kind==="t"){
-      for(var j=0;j<8;j++){st.textContent=j%2?"🦅":"🌀";await sleep(90)}
-      var res=rnd(2)?"h":"t";
-      st.textContent=res==="h"?"🦅":"🌀";
-      if(res===kind){var p2=prize(bet);state.balance+=p2;say("Угадал! Выигрыш "+p2+" 🪙","win")}
-      else say("Не угадал","lose");
-    }
-    else if(kind==="spin"){
-      var sy=["🍒","🍋","🔔","💎","7️⃣"];
-      for(var k=0;k<12;k++){st.textContent=sy[rnd(5)]+sy[rnd(5)]+sy[rnd(5)];await sleep(80)}
-      var r=[sy[rnd(5)],sy[rnd(5)],sy[rnd(5)]];
-      st.textContent=r.join("");
-      if(r[0]===r[1]&&r[1]===r[2]){var p3=bet*10;state.balance+=p3;say("ДЖЕКПОТ! +"+p3+" 🪙","win")}
-      else if(r[0]===r[1]||r[1]===r[2]||r[0]===r[2]){var p4=Math.floor(bet*1.5);state.balance+=p4;say("Пара! Выигрыш "+p4+" 🪙","win")}
-      else say("Не повезло","lose");
-    }
+$("create").onclick=function(){
+  var bet=Math.floor(Number($("bet").value));
+  if(!bet||bet<1){say("Введи ставку от 1","lose");return}
+  if(bet>S.bal){say("Не хватает монет","lose");return}
+  S.bal-=bet;paint();say("");
+  var code=rid(6);
+  room={role:"host",code:code,topic:"bjk"+code,bet:bet,state:"wait",seen:{}};
+  room.es=open(room.topic,onHost);
+  $("wbet").textContent=bet;$("wcode").textContent=code.toUpperCase();show("wait");
+};
+$("wcancel").onclick=function(){
+  if(room){send({t:"cancel"});S.bal+=room.bet;paint()}toLobby();say("");
+};
+$("copy").onclick=function(){
+  var c=room?room.code.toUpperCase():"";
+  try{navigator.clipboard.writeText(c).then(function(){say("Код скопирован","win")},function(){say("Код: "+c)})}catch(e){say("Код: "+c)}
+};
+$("share").onclick=function(){
+  if(!room)return;var c=room.code.toUpperCase();
+  var txt="Сыграем в блэкджек? Код комнаты: "+c;
+  var url="https://t.me/share/url?url="+encodeURIComponent(location.href.split("#")[0])+"&text="+encodeURIComponent(txt);
+  try{if(tg&&tg.openTelegramLink)tg.openTelegramLink(url);else window.open(url,"_blank")}catch(e){say(txt)}
+};
 
-    render();setBusy(false);
-  }
+$("join").onclick=function(){
+  var code=$("code").value.trim().toLowerCase();
+  if(code.length!==6){say("Введи код из 6 символов","lose");return}
+  if(!/^[a-z0-9]+$/.test(code)){say("Неверный код","lose");return}
+  say("Ищем комнату…");
+  room={role:"guest",code:code,topic:"bjk"+code,seen:{},joined:false};
+  room.es=open(room.topic,onGuest,function(){send({t:"hello"})});
+  room.to=setTimeout(function(){if(room&&!room.bet){closeRoom();say("Комната не найдена","lose")}},8000);
+};
+$("caccept").onclick=function(){
+  if(!room)return;
+  if(room.bet>S.bal){say("Не хватает монет","lose");return}
+  S.bal-=room.bet;paint();room.joined=true;send({t:"join",name:me.name});say("Ждём раздачу…");
+};
+$("cdecl").onclick=function(){toLobby();say("")};
 
-  load();render();showGame("dice");
+$("hit").onclick=function(){if(!room)return;$("hit").disabled=$("stand").disabled=true;room.role==="host"?hostAct("h","hit"):send({t:"hit"})};
+$("stand").onclick=function(){if(!room)return;$("hit").disabled=$("stand").disabled=true;room.role==="host"?hostAct("h","stand"):send({t:"stand"})};
+$("again").onclick=function(){toLobby();say("")};
+
+load();paint();show("lobby");
 })();
 </script>
 </body>
