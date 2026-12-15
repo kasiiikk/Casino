@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Казино</title>
+<meta name="claude:search" content="Мини-приложение казино на виртуальные монеты для Telegram. Игрок пополняет баланс, ставит монеты и играет в кости против дилера, орёл или решка и слоты. Тёмный стиль с золотыми акцентами, похоже на игровой лобби-экран.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f4f1ea;--card:#fff;--text:#1d1b16;--muted:#6f6a5d;--gold:#b8860b;--accent:#1d1b16;--accent-text:#fff;--win:#1a7f45;--lose:#c0392b;--line:#e2ddd0;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#101014;--card:#1a1a21;--text:#f2efe6;--muted:#9a968a;--gold:#f0b429;--accent:#f0b429;--accent-text:#1a1400;--win:#3ddc84;--lose:#ff6b5e;--line:#2a2a33;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101014;--card:#1a1a21;--text:#f2efe6;--muted:#9a968a;--gold:#f0b429;--accent:#f0b429;--accent-text:#1a1400;--win:#3ddc84;--lose:#ff6b5e;--line:#2a2a33;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,sans-serif;max-width:480px;margin-inline:auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.bal{font-size:28px;font-weight:700;color:var(--gold)}
+.sub{font-size:13px;color:var(--muted)}
+button{font:inherit;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--accent);color:var(--accent-text);font-weight:600}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button:disabled{opacity:.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:17px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1}
+input{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.chips button{flex:0 0 auto;padding:8px 12px;font-size:13px}
+.stage{font-size:54px;text-align:center;min-height:72px;margin:6px 0;letter-spacing:6px}
+.msg{text-align:center;font-weight:600;min-height:24px}
+.win{color:var(--win)}.lose{color:var(--lose)}
+.tabs button{padding:10px 8px;font-size:14px}
+.tabs button.on{background:var(--accent);color:var(--accent-text)}
+.tabs button:not(.on){background:transparent;color:var(--text);border:1px solid var(--line)}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><div class="sub" id="who">Игрок</div><div class="bal" id="bal">0 🪙</div></div>
+  <button id="topup">➕ Пополнить</button>
+</div>
+
+<div class="card">
+  <h2>Ставка</h2>
+  <input id="bet" type="number" inputmode="numeric" min="1" value="100">
+  <div class="row chips" style="margin-top:8px">
+    <button class="ghost" data-b="50">50</button>
+    <button class="ghost" data-b="100">100</button>
+    <button class="ghost" data-b="500">500</button>
+    <button class="ghost" data-b="max">Всё</button>
+  </div>
+</div>
+
+<div class="row tabs" style="margin-bottom:12px">
+  <button data-g="dice" class="on">🎲 Кости</button>
+  <button data-g="coin">🪙 Монета</button>
+  <button data-g="slot">🎰 Слоты</button>
+</div>
+
+<div class="card">
+  <h2 id="gt"></h2>
+  <div class="sub" id="gd"></div>
+  <div class="stage" id="stage">🎲</div>
+  <div class="msg" id="msg"></div>
+  <div class="row" id="actions" style="margin-top:8px"></div>
+</div>
+
+<div class="note">Игра на виртуальные монеты. Выигрыш с комиссией 5%: ставка 1000 → выигрыш 1900.</div>
+
+<script>
+(function(){
+  var START=1000, TOPUP=1000, COOLDOWN=3600*1000, FEE=0.05;
+  var state={balance:START,last:0,busy:false,game:"dice"};
+
+  // Telegram (если SDK доступен, подтягиваем имя и тему)
+  try{
+    var tg=window.Telegram&&window.Telegram.WebApp;
+    if(tg){tg.ready();tg.expand();
+      var u=tg.initDataUnsafe&&tg.initDataUnsafe.user;
+      if(u&&u.first_name)document.getElementById("who").textContent=u.first_name;
+    }
+  }catch(e){}
+
+  // сохранение (может быть недоступно)
+  function load(){
+    try{var s=JSON.parse(localStorage.getItem("casino")||"null");
+      if(s&&typeof s.balance==="number"){state.balance=s.balance;state.last=s.last||0}}catch(e){}
+  }
+  function save(){
+    try{localStorage.setItem("casino",JSON.stringify({balance:state.balance,last:state.last}))}catch(e){}
+  }
+
+  var $=function(id){return document.getElementById(id)};
+  function render(){$("bal").textContent=state.balance+" 🪙";save()}
+  function getBet(){
+    var b=Math.floor(Number($("bet").value));
+    if(!b||b<1){say("Введи ставку от 1","lose");return 0}
+    if(b>state.balance){say("Не хватает монет","lose");return 0}
+    return b;
+  }
+  function say(t,c){var m=$("msg");m.textContent=t;m.className="msg "+(c||"")}
+  function prize(bet){return Math.floor(bet*2*(1-FEE))}
+  function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+  function rnd(n){
+    if(window.crypto&&crypto.getRandomValues){var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
+    return Math.floor(Math.random()*n);
+  }
+
+  // пополнение
+  $("topup").onclick=function(){
+    var left=state.last+COOLDOWN-Date.now();
+    if(left>0){say("Пополнить можно через "+Math.ceil(left/60000)+" мин.","lose");return}
+    state.last=Date.now();state.balance+=TOPUP;render();
+    say("+"+TOPUP+" 🪙 зачислено","win");
+  };
+
+  // быстрые ставки
+  document.querySelectorAll(".chips button").forEach(function(b){
+    b.onclick=function(){
+      var v=b.dataset.b;$("bet").value=v==="max"?state.balance:v;
+    };
+  });
+
+  // игры
+  var games={
+    dice:{t:"🎲 Кости против дилера",d:"Кто выбросил больше, тот забрал банк. Ничья — ставка возвращается.",
+      btns:[["Бросить кубик","roll"]]},
+    coin:{t:"🪙 Орёл или решка",d:"Угадал сторону — забираешь банк.",
+      btns:[["🦅 Орёл","h"],["🌀 Решка","t"]]},
+    slot:{t:"🎰 Слоты",d:"Три одинаковых — ставка ×10. Две одинаковых — ×1,5.",
+      btns:[["Крутить","spin"]]}
+  };
+
+  function showGame(g){
+    state.game=g;var G=games[g];
+    $("gt").textContent=G.t;$("gd").textContent=G.d;say("");
+    $("stage").textContent={dice:"🎲",coin:"🪙",slot:"🎰"}[g];
+    var a=$("actions");a.innerHTML="";
+    G.btns.forEach(function(x){
+      var b=document.createElement("button");b.textContent=x[0];
+      b.onclick=function(){play(x[1])};a.appendChild(b);
+    });
+    document.querySelectorAll(".tabs button").forEach(function(b){
+      b.classList.toggle("on",b.dataset.g===g);
+    });
+  }
+  document.querySelectorAll(".tabs button").forEach(function(b){
+    b.onclick=function(){if(!state.busy)showGame(b.dataset.g)};
+  });
+
+  function setBusy(v){
+    state.busy=v;
+    document.querySelectorAll("#actions button,#topup").forEach(function(b){b.disabled=v});
+  }
+
+  async function play(kind){
+    if(state.busy)return;
+    var bet=getBet();if(!bet)return;
+    setBusy(true);state.balance-=bet;render();say("");
+    var st=$("stage"),faces=["⚀","⚁","⚂","⚃","⚄","⚅"];
+
+    if(kind==="roll"){
+      for(var i=0;i<10;i++){st.textContent=faces[rnd(6)]+"  "+faces[rnd(6)];await sleep(80)}
+      var me=rnd(6)+1,house=rnd(6)+1;
+      st.textContent=faces[me-1]+"  "+faces[house-1];
+      if(me>house){var p=prize(bet);state.balance+=p;say("Ты "+me+" : дилер "+house+" — выигрыш "+p+" 🪙","win")}
+      else if(me===house){state.balance+=bet;say("Ты "+me+" : дилер "+house+" — ничья, ставка возвращена","")}
+      else say("Ты "+me+" : дилер "+house+" — проигрыш","lose");
+    }
+    else if(kind==="h"||kind==="t"){
+      for(var j=0;j<8;j++){st.textContent=j%2?"🦅":"🌀";await sleep(90)}
+      var res=rnd(2)?"h":"t";
+      st.textContent=res==="h"?"🦅":"🌀";
+      if(res===kind){var p2=prize(bet);state.balance+=p2;say("Угадал! Выигрыш "+p2+" 🪙","win")}
+      else say("Не угадал","lose");
+    }
+    else if(kind==="spin"){
+      var sy=["🍒","🍋","🔔","💎","7️⃣"];
+      for(var k=0;k<12;k++){st.textContent=sy[rnd(5)]+sy[rnd(5)]+sy[rnd(5)];await sleep(80)}
+      var r=[sy[rnd(5)],sy[rnd(5)],sy[rnd(5)]];
+      st.textContent=r.join("");
+      if(r[0]===r[1]&&r[1]===r[2]){var p3=bet*10;state.balance+=p3;say("ДЖЕКПОТ! +"+p3+" 🪙","win")}
+      else if(r[0]===r[1]||r[1]===r[2]||r[0]===r[2]){var p4=Math.floor(bet*1.5);state.balance+=p4;say("Пара! Выигрыш "+p4+" 🪙","win")}
+      else say("Не повезло","lose");
+    }
+
+    render();setBusy(false);
+  }
+
+  load();render();showGame("dice");
+})();
+</script>
+</body>
+</html>
